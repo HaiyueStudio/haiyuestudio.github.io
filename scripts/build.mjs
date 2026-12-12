@@ -12,11 +12,17 @@ const email = config.supportEmail;
 const operatorName = typeof config.operatorName === 'string' ? config.operatorName.trim() : '';
 if (config.privacyReviewed && !operatorName) throw Error('Reviewed policy requires the actual operator name');
 if (email && !/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)) throw Error('Invalid supportEmail');
-if (config.appStoreUrl && !/^https:\/\/apps\.apple\.com\//.test(config.appStoreUrl)) throw Error('Use an official App Store URL');
+for (const key of ['appStoreUrl', 'moonlightAppStoreUrl']) {
+  if (config[key] && !/^https:\/\/apps\.apple\.com\//.test(config[key])) throw Error(key + ': use an official App Store URL');
+}
 if (config.adMobPublisherId && !/^pub-\d{16}$/.test(config.adMobPublisherId)) throw Error('Invalid AdMob publisher ID');
 if (config.origin !== 'https://haiyuestudio.github.io') throw Error('Update the canonical origin deliberately before changing domains');
 const contact = email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : 'Support contact will be announced before launch.';
-const store = config.appStoreUrl ? `<a class="button" href="${esc(config.appStoreUrl)}">View on the App Store <span aria-hidden="true">↗</span></a>` : '<span class="pill">Coming to iOS</span>';
+const appStoreAction = (url, fallback) => url
+  ? `<a class="button" href="${esc(url)}">View on the App Store <span aria-hidden="true">↗</span></a>`
+  : `<span class="pill">${fallback}</span>`;
+const store = appStoreAction(config.appStoreUrl, 'Coming to iOS');
+const moonlightStore = appStoreAction(config.moonlightAppStoreUrl, 'Coming to the App Store');
 const eyebrow = s => `<div class="eyebrow"><span class="dot" aria-hidden="true"></span>${s}</div>`;
 const shot = '<img src="/assets/calendar-puzzle.png" width="1864" height="860" alt="Calendar Puzzle: colorful puzzle pieces beside a calendar board, with September, 22 and Tuesday highlighted." decoding="async">';
 const pages = [];
@@ -59,7 +65,7 @@ ${config.privacyReviewed?'':'<div class="notice"><strong>Pre-release policy draf
 <h2 id="children">7. Children</h2><p>Calendar Puzzle is a general-audience puzzle game and is not specifically directed to children under 13. We do not knowingly solicit personal information from children under 13. If you believe a child has sent us personal information, contact us so that we can investigate and take appropriate action. Parents and guardians can manage purchases and device access through Apple’s parental controls.</p>
 <h2>8. Changes to this policy</h2><p>We may update this policy as the game or its services change. The date at the top identifies the latest version. Where required, we will provide additional notice or request consent for material changes.</p>
 <h2 id="contact">9. Contact</h2><p>For support or privacy questions, contact Haiyue Studio at ${contact}.</p></article></div>`));
-addMoonlightPages({files, page, contact, eyebrow, hasScreenshots: existsSync(path.join(root, 'assets/moonlight/05-overlap.png'))});
+addMoonlightPages({files, page, contact, eyebrow, store: moonlightStore, hasScreenshots: existsSync(path.join(root, 'assets/moonlight/05-overlap.png'))});
 files.set('404.html', page('/404.html', 'Page not found', 'Find your way back to Haiyue Studio.', '<section class="error-page">'+eyebrow('404 · A piece out of place')+'<h1>Let’s find<br><em>your way back.</em></h1><p class="lead">This page may have moved, or the link may be incomplete.</p><a class="button" href="/">Back to the studio →</a></section>'));
 await rm(out, { recursive:true, force:true });
 await mkdir(out, { recursive:true });
